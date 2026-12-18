@@ -1,7 +1,7 @@
 # ComfyUI-ModelHub-Seedance
 
 ComfyUI nodes for **ByteDance Seedance 2.0 / 2.5** video generation through the
-[ModelHub](https://modelhub.cc) API. Text-to-video, reference-to-video (images / video / audio) and
+[ModelHub](https://modelhub.cc) **Seedance API** (`https://modelhub.cc/v1`). Text-to-video, reference-to-video (images / video / audio) and
 first/last-frame video, with real-time status, interrupt support and output that plugs straight into
 ComfyUI's **Save Video** node.
 
@@ -51,6 +51,40 @@ Get a key at [modelhub.cc](https://modelhub.cc). The key is looked up in this or
 The generation node has no key widget, so shared workflows never contain your key unless you
 type it into the Config node yourself.
 
+## Quick Start
+
+### In ComfyUI (2 nodes)
+
+1. Export your key (`export MODELHUB_API_KEY=sk-...`) and start ComfyUI.
+2. Add **ModelHub/Seedance → ModelHub Seedance Video** with:
+   - `model`: `seedance-2.5-flash` (or `seedance-2.5` / `seedance-2.0`)
+   - `prompt`: `"A golden retriever running along a sunlit beach, cinematic slow motion"`
+   - `ratio`: `16:9`, `resolution`: `720p`, `duration`: `5`, `generate_audio`: `true`
+3. Connect `video` to ComfyUI's **Save Video** node and queue the prompt (or load `example_workflows/modelhub_seedance_text_to_video.json`).
+
+### Direct Seedance API call (`curl`)
+
+If you want to test your key or call the ModelHub Seedance API directly outside ComfyUI:
+
+```bash
+# 1. Submit a video generation task
+curl -sS https://modelhub.cc/v1/videos/generations \
+  -H "Authorization: Bearer $MODELHUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance-2.5-flash",
+    "prompt": "A golden retriever running along a sunlit beach, cinematic slow motion",
+    "ratio": "16:9",
+    "resolution": "720p",
+    "duration": 5,
+    "generate_audio": true
+  }'
+
+# 2. Poll until status is "completed" and read result.url
+curl -sS https://modelhub.cc/v1/videos/tasks/<task_id> \
+  -H "Authorization: Bearer $MODELHUB_API_KEY"
+```
+
 ## Nodes
 
 ### ModelHub Seedance Video
@@ -64,7 +98,7 @@ Submits one job, polls until done (progress bar follows the task's reported prog
 | `ratio` | `9:16`, `16:9`, `1:1`, `3:4`, `4:3`, `21:9`, `auto`, `adaptive` (support varies by model) |
 | `resolution` | `480p` … `4k` (support varies by model; `seedance-2.5-flash` is 480p/720p only) |
 | `duration` | Seconds. Seedance 2.0 family: 4–15 s; Seedance 2.5 and 2.5 Flash: 4–30 s |
-| `generate_audio` | Native audio track. Not sent for `seedance-2.5-flash` (no such parameter). Some models may still return an audio track when this is off |
+| `generate_audio` | Native audio track (`true` by default). Supported across the Seedance family on ModelHub, including `seedance-2.5-flash`. Some models may still return an audio track when this is off |
 | `function_mode` | Used only when references are given. `omni_reference`: images/videos/audio as references. `first_last_frames`: exactly two images (first frame, last frame), no video/audio; output size follows the input images rather than `ratio`. With only one image the job is sent as `omni_reference` |
 | `variation` | Not sent to the API. See *Caching* below |
 | `image_1` … `image_9` | Optional IMAGE inputs, uploaded with the request |
